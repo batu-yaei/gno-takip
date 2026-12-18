@@ -1,0 +1,11 @@
+# İmza anahtarı asla depoya girmez
+*.keystore
+*.jks
+
+# Kişisel not verileri
+iyte-me-grades*.json
+_test.json
+
+# Yerel araçlar ve geçici dosyalar
+.claude/
+eski-masaustu-surumu.html

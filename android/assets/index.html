@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>GNO Takip</title>
+<style>
+:root{
+  --bg:#0e0d12; --card:#1a1820; --card2:#23202b;
+  --text:#f4eff7; --muted:#a39cae;
+  --accent:#ff7a45; --accent-rgb:255,122,69;
+  --blue:#7fb2ff; --violet:#c3a6ff;
+  --good:#63e29a; --warn:#ffca5c; --bad:#ff8080;
+  --top:0px; --bottom:0px;
+  --spring:cubic-bezier(.34,1.45,.5,1);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Roboto,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text;font-family:inherit}
+svg{display:block}
+
+/* ---------- transparent, flat (no gloss) buttons ---------- */
+button{
+  font:inherit;color:var(--text);border:1px solid rgba(255,255,255,.11);
+  background:rgba(255,255,255,.065);border-radius:999px;cursor:pointer;
+  transition:transform .35s var(--spring),border-radius .35s var(--spring),background .2s,border-color .2s,color .2s,opacity .2s;
+}
+button:active{transform:scale(.93);background:rgba(255,255,255,.13)}
+button:disabled{opacity:.35;pointer-events:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;font-size:15px;font-weight:700;width:100%}
+.btn:active{border-radius:18px}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.accent{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.5);color:#ffb293}
+.btn.warn{background:rgba(255,202,92,.12);border-color:rgba(255,202,92,.38);color:var(--warn)}
+.btn.bad{background:rgba(255,128,128,.12);border-color:rgba(255,128,128,.38);color:var(--bad)}
+
+/* ---------- floating bars ---------- */
+.bar{
+  position:fixed;left:14px;right:14px;z-index:20;
+  background:rgba(35,32,43,.78);border:1px solid rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+.topbar{top:calc(var(--top) + 10px);height:62px;border-radius:31px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 22px;transition:left .45s var(--spring),right .45s var(--spring),height .45s var(--spring)}
+.topbar.compact{left:28px;right:28px;height:54px}
+.topbar h1{font-size:21px;font-weight:850;letter-spacing:-.4px}
+.topbar small{display:block;font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.2px}
+.chip{height:42px;min-width:78px;padding:0 16px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:rgba(var(--accent-rgb),.16);border:1px solid rgba(var(--accent-rgb),.42);color:#ffb293;font-weight:850;font-size:17px;font-variant-numeric:tabular-nums}
+
+.dock{bottom:calc(var(--bottom) + 12px);height:72px;border-radius:36px;display:flex;padding:8px;max-width:520px;margin:0 auto}
+.dock button{flex:1;position:relative;z-index:1;background:none;border-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:11px;font-weight:700}
+.dock button svg{width:22px;height:22px;transition:transform .5s var(--spring)}
+.dock button.on{color:#ffc0a6}
+.dock button.on svg{transform:translateY(-1px) scale(1.14)}
+.dock .pill{position:absolute;top:8px;bottom:8px;left:8px;width:calc((100% - 16px)/5);border-radius:999px;background:rgba(var(--accent-rgb),.17);border:1px solid rgba(var(--accent-rgb),.36);transition:transform .55s var(--spring)}
+
+/* ---------- pages ---------- */
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:calc(var(--top) + 86px) 14px calc(var(--bottom) + 104px);display:none;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.on{display:block}
+.page > .inner{max-width:560px;margin:0 auto}
+.enter .rise{animation:rise .6s var(--spring) both;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(28px) scale(.95)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:30px;padding:20px;margin-bottom:12px}
+.card h2{font-size:17px;font-weight:800;margin-bottom:14px;letter-spacing:-.2px}
+.muted{color:var(--muted)}
+
+/* ---------- home ---------- */
+.hero{position:relative;padding:18px 20px 22px;text-align:center;border-radius:44px 44px 30px 30px;overflow:hidden}
+.ringwrap{position:relative;width:min(214px,58vw);aspect-ratio:1;margin:0 auto}
+.ringwrap svg{width:100%;height:100%;overflow:visible}
+.blob{position:absolute;inset:20%;background:rgba(var(--accent-rgb),.11);border-radius:42% 58% 55% 45%/48% 42% 58% 52%;animation:morph 11s ease-in-out infinite alternate}
+@keyframes morph{
+  50%{border-radius:58% 42% 40% 60%/55% 60% 40% 45%;transform:rotate(100deg) scale(1.06)}
+  100%{border-radius:46% 54% 62% 38%/40% 52% 48% 60%;transform:rotate(200deg)}
+}
+.ring-track{fill:none;stroke:rgba(255,255,255,.08);stroke-width:13;stroke-linecap:round}
+.ring-fill{fill:none;stroke:var(--accent);stroke-width:13;stroke-linecap:round;stroke-dasharray:100 200;stroke-dashoffset:100;transition:stroke-dashoffset 1.2s var(--ease),stroke .4s,opacity .2s}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.center b{font-size:56px;font-weight:900;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums}
+.center span{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:3px;margin-top:6px}
+.badge{display:inline-block;margin-top:14px;padding:9px 18px;border-radius:999px;font-size:13px;font-weight:800;background:rgba(255,255,255,.07);color:var(--muted)}
+.badge.good{background:rgba(99,226,154,.14);color:var(--good)}
+.badge.bad{background:rgba(255,128,128,.14);color:var(--bad)}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.tile{padding:18px;border-radius:30px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:34px;font-weight:900;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.tile b em{font-style:normal;font-size:14px;font-weight:700;opacity:.6;letter-spacing:0;margin-left:4px}
+.tile > span{font-size:12.5px;font-weight:700;opacity:.8}
+.t1{background:rgba(127,178,255,.14);color:#b9d5ff;border-radius:44px 22px 30px 30px}
+.t2{background:rgba(195,166,255,.14);color:#dccbff;border-radius:22px 44px 30px 30px}
+.t3{background:rgba(99,226,154,.12);color:#aef0c9;border-radius:30px 30px 22px 44px}
+.t4{background:rgba(255,202,92,.12);color:#ffdf9d;border-radius:30px 30px 44px 22px}
+
+.track{height:18px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:10px}
+.track i{display:block;height:100%;width:0;border-radius:999px;background:var(--accent);transition:width 1s var(--ease)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+
+.chart{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.yeargroup{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--muted)}
+.yeargroup .bars{display:flex;gap:5px;height:146px;width:100%;justify-content:center}
+.chart button{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;background:none;border:none;border-radius:16px}
+.chart .col{flex:1;width:100%;max-width:24px;border-radius:999px;background:rgba(255,255,255,.055);position:relative;overflow:hidden}
+.chart .col i{position:absolute;left:0;right:0;bottom:0;border-radius:999px;background:var(--accent);height:var(--h);animation:grow .9s var(--spring) both;animation-delay:calc(var(--i) * 55ms + 150ms)}
+@keyframes grow{from{height:0}}
+.chart .val{font-size:10px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+button.tile{display:flex;width:100%;text-align:left;font:inherit;border:1px solid rgba(255,255,255,.06)}
+button.tile{display:flex;align-items:flex-start;color:#ffb0b0}
+button.tile:active{transform:scale(.96);border-radius:22px}
+
+/* ---------- ana ekrandaki "Bu dönem" paneli ---------- */
+.npanel{padding:0;overflow:hidden;background:rgba(var(--accent-rgb),.1);border-color:rgba(var(--accent-rgb),.32)}
+.nphead{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:17px 16px 13px 20px;background:none;border:none;border-radius:29px 29px 18px 18px}
+.nphead:active{transform:none}
+.nphead h2{margin:0 0 2px;font-size:19px}
+.nphead small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.nphead i{flex:none;width:40px;height:40px;border-radius:999px;background:rgba(var(--accent-rgb),.2);color:#ffb293;display:flex;align-items:center;justify-content:center}
+.nphead i svg{width:20px;height:20px;transition:transform .45s var(--ease)}
+.npanel.open .nphead i svg{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .45s var(--ease),opacity .2s,visibility 0s .45s}
+.fold.show{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .45s var(--ease),opacity .35s .08s}
+.fold>div{min-height:0;overflow:hidden}
+.nptiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 10px}
+.nptile{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;padding:9px 9px 9px 13px;min-height:68px;border-radius:22px;background:var(--card);border-color:rgba(255,255,255,.07)}
+.nptile .info .name{margin:2px 0 0;font-size:11.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nptile .grade{width:38px;height:38px;border-radius:14px;font-size:14px}
+.npbody{padding:0 10px 12px}
+.npbody .preview{margin-bottom:8px}
+.npbody .preview div{animation:none}
+.npbody .pair{margin-top:10px}
+
+/* ---------- segment ---------- */
+.seg{position:relative;display:flex;padding:5px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.seg .thumb{position:absolute;top:5px;bottom:5px;left:5px;border-radius:999px;background:rgba(var(--accent-rgb),.2);border:1px solid rgba(var(--accent-rgb),.48);transition:transform .5s var(--spring)}
+.seg.n2 .thumb{width:calc((100% - 10px)/2)}
+.seg.n3 .thumb{width:calc((100% - 10px)/3)}
+.seg button{position:relative;flex:1;min-height:42px;background:none;border-color:transparent;font-size:13px;font-weight:800;color:var(--muted)}
+.seg button.on{color:#ffc0a6}
+.seg button em{font-style:normal;display:inline-block;min-width:19px;padding:1px 5px;margin-left:5px;border-radius:999px;background:rgba(255,128,128,.18);color:var(--bad);font-size:11px}
+
+/* ---------- year picker ---------- */
+/* Açık yıl yalnızca flex-grow ile genişler: kapanan 1→0, açılan 0→1 aynı eğriyle, böylece toplam genişlik sabit kalır */
+.years{display:flex;gap:6px;margin-bottom:12px}
+.years[hidden]{display:none}
+.yg{display:flex;flex:0 0 42px;min-width:0;height:54px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);transition:flex-grow .42s var(--ease),background-color .25s,border-color .25s}
+.yg.open{flex-grow:1;background:rgba(var(--accent-rgb),.12);border-color:rgba(var(--accent-rgb),.5)}
+.yg button{border:none;transition:background-color .2s,color .2s}
+.yg button:active{transform:none}
+.yg .yr{flex:0 0 40px;height:100%;border-radius:19px;background:none;font-size:18px;font-weight:900;color:var(--muted)}
+.yg.open .yr{color:#ffc0a6}
+.yg .yy{flex:1 1 0;min-width:0;display:flex;gap:4px;padding:4px 4px 4px 0;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .42s}
+.yg.open .yy{opacity:1;visibility:visible;transition:opacity .3s .1s}
+.yg .yy button{flex:1 1 0;min-width:0;height:100%;border-radius:15px;overflow:hidden;white-space:nowrap;font-size:12px;font-weight:800;color:var(--text);background:rgba(255,255,255,.07)}
+.yg .yy button.on{background:var(--accent);color:#2a0f05}
+@keyframes popin{from{transform:translateX(-18px) scale(.6);opacity:0}}
+
+/* ---------- courses ---------- */
+.semhead{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:44px 30px 44px 30px;padding:22px 24px}
+.semhead h3{font-size:22px;font-weight:900;letter-spacing:-.5px}
+.semhead p{font-size:12.5px;color:var(--muted);margin-top:3px}
+.semhead .g{text-align:right}
+.semhead .g b{font-size:38px;font-weight:900;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;display:block;line-height:1}
+.semhead .g span{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:2px;white-space:nowrap}
+.failhead{background:rgba(255,128,128,.11);border-color:rgba(255,128,128,.25)}
+
+.course,.nowhead{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
+.course{padding:14px 14px 14px 18px;margin-bottom:8px;border-radius:28px;background:var(--card);border-color:rgba(255,255,255,.06)}
+.course:active{transform:scale(.97);border-radius:18px;background:var(--card2)}
+.course:disabled{opacity:1}
+.info{flex:1;min-width:0}
+.info .code{font-size:11.5px;font-weight:850;color:var(--blue);letter-spacing:.6px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.info .code svg{width:12px;height:12px;color:var(--warn)}
+.tag{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.2px;padding:2px 8px;border-radius:999px;background:rgba(var(--accent-rgb),.17);color:#ffb293}
+.tag.bad{background:rgba(255,128,128,.16);color:var(--bad)}
+.tag.warn{background:rgba(255,202,92,.16);color:var(--warn)}
+.tag.drop{position:relative;padding:4px 10px;border:1px solid rgba(var(--accent-rgb),.45)}
+.tag.drop:after{content:"";position:absolute;inset:-9px -8px}
+.info .name{display:block;font-size:14.5px;font-weight:700;line-height:1.3;margin:3px 0 4px}
+.info .name.empty{color:var(--muted);font-style:italic;font-weight:500}
+.info .meta{font-size:11.5px;color:var(--muted)}
+.tag.addname{display:inline-block;margin-top:7px;background:rgba(127,178,255,.14);color:#b9d5ff}
+.elabel{display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin:2px 6px 6px}
+.grade{flex:none;width:58px;height:58px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,255,255,.18);color:var(--muted)}
+.grade.has{border-style:solid;color:rgb(var(--c));background:rgba(var(--c),.14);border-color:rgba(var(--c),.45)}
+.grade.pop{animation:pop .6s var(--spring)}
+@keyframes pop{0%{transform:scale(.4) rotate(-20deg)}100%{transform:none}}
+.g-AA,.g-S{--c:99,226,154}
+.g-BA,.g-BB{--c:160,232,140}
+.g-CB,.g-CC{--c:255,202,92}
+.g-DC,.g-DD{--c:255,158,87}
+.g-FD,.g-FF,.g-NA,.g-U{--c:255,128,128}
+.g-W{--c:195,166,255}
+.grades button.wide{grid-column:1/-1;height:44px;font-size:14px}
+.group{display:flex;align-items:center;gap:10px;margin:18px 6px 8px}
+.group b{min-width:52px;text-align:center;padding:6px 12px;border-radius:999px;background:rgba(var(--c),.16);color:rgb(var(--c));font-weight:900}
+.group span{font-size:12px;color:var(--muted);font-weight:700}
+.sortbtn{min-height:46px;font-size:13px}
+.empty{text-align:center;padding:30px 22px}
+.dash{display:flex;align-items:center;gap:10px;margin:20px 2px 12px;font-size:11px;font-weight:850;letter-spacing:1px;text-transform:uppercase;color:var(--warn)}
+.dash:before,.dash:after{content:"";flex:1;border-top:2px dashed rgba(255,202,92,.4)}
+
+/* ---------- bu dönem ---------- */
+.termcard{border-radius:44px 44px 30px 30px}
+.yearstep{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.yearstep button{width:48px;height:48px;font-size:22px}
+.yearstep b{font-size:24px;font-weight:900;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.termcard .seg{margin-bottom:10px}
+.termcard p{text-align:center;font-size:12.5px;color:var(--muted);font-weight:700}
+.preview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.preview[hidden]{display:none}
+.preview div{padding:14px 18px;border-radius:30px;background:rgba(127,178,255,.13);color:#b9d5ff;animation:popin .45s var(--spring) both}
+.preview span{display:block;font-size:12px;font-weight:700;opacity:.8}
+.preview b{font-size:32px;font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+#pickBtn{margin-bottom:12px}
+.now{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:28px;margin-bottom:8px;transition:border-color .3s,background .3s,border-radius .4s var(--spring)}
+.now.open{background:var(--card2);border-color:rgba(var(--accent-rgb),.4);border-radius:36px}
+.nowhead{background:none!important;border:none;border-radius:28px;padding:14px 14px 14px 18px}
+.drawer{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .45s var(--ease),visibility 0s .45s}
+.now.open .drawer{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .45s var(--ease)}
+.drawer>div{overflow:hidden;min-height:0;padding:0 12px}
+.now.open .drawer>div{padding-bottom:12px}
+.now .grades button{height:48px;font-size:16px;border-radius:18px}
+.btn.small{min-height:42px;font-size:13px;padding:0 12px}
+.linkbtn{display:block;margin:12px auto 0;padding:7px 14px;font-size:12px;font-weight:800;color:var(--bad);background:none;border-color:rgba(255,128,128,.3)}
+#nowActions{margin-top:6px}
+#nowActions[hidden]{display:none}
+
+/* ---------- picker ---------- */
+#passToggle{margin-bottom:4px}
+.pickhead{font-size:11px;font-weight:850;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:16px 6px 8px}
+.pickhead.bad{color:var(--bad)}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px;margin-bottom:6px;border-radius:22px;background:rgba(0,0,0,.18)}
+.pick:active{transform:scale(.97)}
+.pick .box{flex:none;width:28px;height:28px;border-radius:999px;border:2px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;transition:border-radius .35s var(--spring),background .2s,border-color .2s}
+.pick .box svg{width:16px;height:16px;transform:scale(0);transition:transform .4s var(--spring)}
+.pick.on{background:rgba(var(--accent-rgb),.13);border-color:rgba(var(--accent-rgb),.5)}
+.pick.on .box{background:var(--accent);border-color:var(--accent);color:#2a0f05;border-radius:10px}
+.pick.on .box svg{transform:scale(1)}
+.pick .name{font-size:13.5px;margin:2px 0 0}
+.pick .cr{font-size:11.5px;color:var(--muted);font-weight:700}
+.sheetfoot{position:sticky;bottom:-18px;margin:8px -18px -18px;padding:10px 18px 18px;background:var(--card2)}
+.sheetfoot .btn.accent{background:#4a2b25}
+
+/* ---------- geçmiş ---------- */
+#history[hidden],#io[hidden]{display:none}
+.yearcard{padding:20px 14px 14px}
+.yearcard h2{margin:0 6px 6px;font-size:20px;font-weight:900}
+.termhead{display:flex;justify-content:space-between;align-items:baseline;margin:14px 8px 6px}
+.termhead b{font-size:14px;font-weight:900;color:#ffc0a6}
+.termhead span{font-size:11.5px;color:var(--muted);font-weight:700}
+.hrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px 9px 14px;margin-bottom:4px;border-radius:20px;background:rgba(255,255,255,.035);border-color:transparent}
+.hrow:active{transform:scale(.97)}
+.hrow .name{font-size:12.5px;font-weight:600;margin:1px 0 0}
+.mini{flex:none;min-width:42px;text-align:center;padding:8px 6px;border-radius:14px;font-size:14px;font-weight:900;background:rgba(var(--c,163,156,174),.15);color:rgb(var(--c,163,156,174))}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px}
+.chips span{font-size:11.5px;font-weight:800;padding:6px 11px;border-radius:999px;background:rgba(var(--c,163,156,174),.14);color:rgb(var(--c,163,156,174))}
+
+/* ---------- target ---------- */
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stepper button{width:62px;height:62px;flex:none;font-size:30px;font-weight:500;line-height:1}
+.stepper button:active{border-radius:20px}
+.stepper input{width:100%;min-width:0;background:none;border:none;outline:none;color:var(--text);text-align:center;font-size:54px;font-weight:900;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin-top:10px;--p:75%}
+input[type=range]::-webkit-slider-runnable-track{height:18px;border-radius:999px;background:linear-gradient(90deg,var(--accent) var(--p),rgba(255,255,255,.09) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:42px;margin-top:-12px;border-radius:999px;background:#ffd2c0;box-shadow:0 0 0 5px var(--card)}
+.result{text-align:center;padding:28px 20px;border-radius:30px 30px 52px 52px}
+.result b{display:block;font-size:62px;font-weight:900;letter-spacing:-2.5px;line-height:1.1;font-variant-numeric:tabular-nums}
+.result b.word{font-size:44px;letter-spacing:-1.5px}
+.result p{font-size:13.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+.remain{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.remain>b{font-size:54px;font-weight:900;letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1}
+.remain div{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.remain span{font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;background:rgba(127,178,255,.14);color:#b9d5ff}
+.remain span+span{background:rgba(255,128,128,.13);color:var(--bad)}
+
+/* ---------- data ---------- */
+.stack{display:flex;flex-direction:column;gap:10px}
+.note{font-size:13px;color:var(--muted);line-height:1.6}
+.note strong{color:var(--text)}
+ol.note{padding-left:18px}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.legend div{display:flex;justify-content:space-between;padding:10px 13px;border-radius:999px;background:rgba(var(--c),.12);color:rgb(var(--c));font-weight:850;font-size:13px}
+.legend div span{opacity:.75;font-weight:600}
+.signature{text-align:center;margin:18px 0 4px;font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--muted);opacity:.45}
+
+/* ---------- bottom sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(5,4,8,.62);opacity:0;pointer-events:none;transition:opacity .3s;z-index:30}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:8px;right:8px;bottom:calc(var(--bottom) + 8px);max-width:540px;margin:0 auto;z-index:31;background:var(--card2);border:1px solid rgba(255,255,255,.09);border-radius:40px;padding:8px 18px 18px;max-height:calc(100% - var(--top) - var(--bottom) - 28px);overflow-y:auto;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s var(--spring),visibility 0s .5s}
+.sheet.on{transform:none;visibility:visible;transition:transform .55s var(--spring)}
+.handle{height:28px;display:flex;align-items:center;justify-content:center;touch-action:none}
+.handle:before{content:"";width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.22)}
+.sheet h3{font-size:20px;font-weight:900;letter-spacing:-.4px;line-height:1.25;margin-bottom:4px}
+.sheet .sub{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+.grades{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.grades.two{grid-template-columns:1fr 1fr}
+.grades button{height:58px;font-size:18px;font-weight:900;color:rgb(var(--c));background:rgba(var(--c),.09);border-color:rgba(var(--c),.22);border-radius:22px}
+.grades button.on{border-radius:16px;background:rgba(var(--c),.3);border:2px solid rgb(var(--c))}
+.field{width:100%;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.12);border-radius:22px;color:var(--text);padding:15px 18px;font-size:15px;outline:none;margin-bottom:10px}
+.field:focus{border-color:var(--accent)}
+textarea.field{height:150px;resize:none;font-family:monospace;font-size:12px}
+textarea.field.tall{height:44vh}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--bottom) + 96px);z-index:40;transform:translate(-50%,20px) scale(.8);opacity:0;pointer-events:none;background:rgba(48,43,58,.96);border:1px solid rgba(var(--accent-rgb),.45);padding:13px 22px;border-radius:999px;font-size:13.5px;font-weight:700;max-width:calc(100% - 40px);width:max-content;text-align:center;transition:transform .45s var(--spring),opacity .25s}
+.toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar topbar" id="topbar">
+  <div><h1 id="title">Özet</h1><small id="subtitle">İYTE ME · 2025-2026</small></div>
+  <div class="chip" id="chip">0.00</div>
+</header>
+
+<section class="page" id="p-home"><div class="inner">
+  <div class="card hero rise" style="--i:0">
+    <div class="ringwrap">
+      <div class="blob"></div>
+      <svg viewBox="0 0 240 240"><path class="ring-track" id="ringTrack"/><path class="ring-fill" id="ringFill" pathLength="100"/></svg>
+      <div class="center"><b id="cgpa">0.00</b><span>AGNO</span></div>
+    </div>
+    <div class="badge" id="targetBadge">Henüz not girilmedi</div>
+  </div>
+  <div class="card npanel rise" style="--i:1" id="homeNow"></div>
+  <div class="tiles">
+    <div class="tile t1 rise" style="--i:1"><b><span id="sCredit">0</span><em id="sCreditT"></em></b><span>Kredi (GNO'ya dahil)</span></div>
+    <div class="tile t2 rise" style="--i:2"><b><span id="sEcts">0</span><em>ECTS</em></b><span>Başarılan</span></div>
+    <div class="tile t3 rise" style="--i:3"><b><span id="sActive">0</span><em id="sActiveT"></em></b><span>Notu girilen ders</span></div>
+    <button class="tile t4 rise" style="--i:4;background:rgba(255,128,128,.12)" id="failTile"><b><span id="sFail">0</span></b><span>Kaldığın ders ›</span></button>
+  </div>
+  <div class="card rise" style="--i:5">
+    <div class="row"><h2 style="margin:0">Müfredat</h2><span class="muted" id="progText"></span></div>
+    <div class="track"><i id="progFill"></i></div>
+  </div>
+  <div class="card rise" style="--i:6">
+    <h2>Yarıyıl GNO</h2>
+    <div class="chart" id="chart"></div>
+  </div>
+</div></section>
+
+<section class="page" id="p-courses"><div class="inner">
+  <div class="seg n3" id="modeSeg"><i class="thumb"></i>
+    <button data-v="sem">Dönem</button><button data-v="grade">Nota göre</button><button data-v="fail">Kaldıklarım<em id="failCount">0</em></button>
+  </div>
+  <div class="years" id="years"></div>
+  <div id="list"></div>
+</div></section>
+
+<section class="page" id="p-now"><div class="inner">
+  <div class="card termcard rise" style="--i:0">
+    <div class="yearstep"><button id="yearPrev" aria-label="Önceki yıl">‹</button><b id="curYear"></b><button id="yearNext" aria-label="Sonraki yıl">›</button></div>
+    <div class="seg n3" id="termSeg"><i class="thumb"></i><button data-v="guz">Güz</button><button data-v="bahar">Bahar</button><button data-v="yaz">Yaz</button></div>
+    <p id="curStats"></p>
+  </div>
+  <div class="preview" id="preview" hidden></div>
+  <button class="btn accent rise" style="--i:1" id="pickBtn">+ Ders seç</button>
+  <div id="curList"></div>
+  <div class="pair" id="nowActions">
+    <button class="btn" id="clearBtn">Notları temizle</button>
+    <button class="btn accent" id="commitBtn"></button>
+  </div>
+</div></section>
+
+<section class="page" id="p-target"><div class="inner">
+  <div class="card rise" style="--i:0">
+    <h2>Hedef AGNO</h2>
+    <div class="stepper">
+      <button id="tMinus" aria-label="Azalt">−</button>
+      <input id="tValue" type="number" inputmode="decimal" min="0" max="4" step="0.01">
+      <button id="tPlus" aria-label="Artır">+</button>
+    </div>
+    <input id="tRange" type="range" min="0" max="4" step="0.01" aria-label="Hedef AGNO">
+  </div>
+  <div class="card rise" style="--i:1">
+    <h2>Kalan kredi</h2>
+    <div class="remain"><b id="remTotal">0</b><div><span><i id="remOpen" style="font-style:normal">0</i> kredi alınmamış</span><span><i id="remRetake" style="font-style:normal">0</i> kredi tekrar</span></div></div>
+  </div>
+  <div class="card result rise" style="--i:2">
+    <span class="muted">Gerekli ortalama</span>
+    <b id="needed">—</b>
+    <p id="neededNote"></p>
+  </div>
+</div></section>
+
+<section class="page" id="p-data"><div class="inner">
+  <div class="seg n2" id="dataSeg"><i class="thumb"></i><button data-v="history">Geçmiş</button><button data-v="io">Aktarım</button></div>
+  <div id="history"></div>
+  <div id="io" hidden>
+  <div class="card rise" style="--i:0">
+    <h2>Veri aktarımı</h2>
+    <div class="stack">
+      <button class="btn accent" id="importBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>Dosyadan içe aktar</button>
+      <button class="btn" id="pasteBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>Metin yapıştır</button>
+      <button class="btn" id="exportBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 5 5m-5-5-5 5M4 21h16"/></svg>Yedek al (JSON)</button>
+    </div>
+    <ol class="note" style="margin-top:16px">
+      <li>Bilgisayardaki uygulamada <strong>Export JSON</strong> düğmesine bas.</li>
+      <li>İnen dosyayı telefona kopyala.</li>
+      <li>Burada <strong>Dosyadan içe aktar</strong> ile seç.</li>
+    </ol>
+  </div>
+  <div class="card rise" style="--i:1">
+    <h2>Transkriptten JSON</h2>
+    <p class="note" style="margin-bottom:14px">Bu promptu transkriptinle birlikte bir yapay zekâya ver; çıkan JSON'u <strong>Metin yapıştır</strong> ya da <strong>Dosyadan içe aktar</strong> ile yükle. Ad ve öğrenci numaranı önceden karartabilirsin.</p>
+    <div class="stack">
+      <button class="btn accent" id="copyPromptBtn">Promptu kopyala</button>
+      <button class="btn" id="showPromptBtn">Promptu gör</button>
+    </div>
+  </div>
+  <div class="card rise" style="--i:2">
+    <h2>Sıfırlama</h2>
+    <div class="stack">
+      <button class="btn warn" id="revertAllBtn">Değiştirdiğim notları geri al</button>
+      <button class="btn bad" id="resetBtn">Tümünü sıfırla</button>
+    </div>
+  </div>
+  <div class="card rise" style="--i:3">
+    <h2>Not sistemi</h2>
+    <div class="legend" id="legend"></div>
+    <p class="note"><strong>W:</strong> dersten çekilme; ortalamaya katılmaz, kaldığın derslerde listelenir. <strong>S / U:</strong> non-credit dersler içindir, GNO'ya katılmaz; S geçti sayılır. GNO, <strong>Kredi (T+A)</strong> ağırlıklıdır. ECTS yalnızca müfredat ilerlemesi için kullanılır. DD ve üstü tamamlandı sayılır; NA / FF / FD ortalamaya katılır.</p>
+  </div>
+  </div>
+  <p class="signature">Batuhan Yasemi</p>
+</div></section>
+
+<nav class="bar dock" id="dock">
+  <i class="pill" id="pill"></i>
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Özet</button>
+  <button data-tab="courses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>Dersler</button>
+  <button data-tab="now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="4"/><path d="M8 3v4M16 3v4M9 14l2 2 4-4"/></svg>Bu Dönem</button>
+  <button data-tab="target"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>Hedef</button>
+  <button data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3"/></svg>Veri</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="handle" id="handle"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>
