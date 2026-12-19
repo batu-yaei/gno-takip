@@ -16,6 +16,14 @@
 
 Derlenmiş `GNO-Takip.apk` dosyasını telefona kopyalayıp açmak yeterli (bilinmeyen kaynaklara izin gerekir).
 
+## Web sürümü (iPhone dahil)
+
+https://batu-yaei.github.io/gno-takip/ adresinde çalışır; sunucusuzdur, notlar yalnızca kullanıcının tarayıcısında saklanır ve ilk açılıştan sonra çevrimdışı çalışır.
+
+iPhone'da Safari'de açıp **Paylaş > Ana Ekrana Ekle** ile uygulama gibi eklenir. Safari sekmesindeki veri ile ana ekran uygulamasının verisi ayrıdır; taşımak için **Veri > Yedek al** ile JSON'u kaydedip diğer tarafta içe aktarın. iPhone'da yedek, paylaş menüsüyle ("Dosyalar'a Kaydet") alınır.
+
+Yayın, `gh-pages` dalındaki `android/assets` kopyasıdır. Yeni sürüm yayınlarken `android/assets/sw.js` içindeki `V` sürüm adı da değiştirilmelidir; yoksa cihazlar eski dosyaları kullanmaya devam eder.
+
 ## Derleme
 
 Gradle kullanılmaz; `build.py` Android build-tools, platform `android.jar` ve bir JDK ile APK üretir:
