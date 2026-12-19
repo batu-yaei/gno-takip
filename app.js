@@ -835,10 +835,19 @@ function importText(text) {
     state = next; openCode = null; save(); renderTab(); toast(`${count} not içe aktarıldı`);
   });
 }
-function exportData() {
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function exportData() {
   const name = `iyte-me-grades-${new Date().toISOString().slice(0, 10)}.json`;
   const text = JSON.stringify(Object.assign({ source: 'gno-takip' }, state), null, 2);
   if (native) { native.exportFile(name, text); return; }
+  if (isIOS && navigator.canShare) {   // iPhone: indirme yerine paylaş menüsü ("Dosyalar'a Kaydet", AirDrop...)
+    for (const type of ['application/json', 'text/plain']) {
+      const file = new File([text], name, { type });
+      if (!navigator.canShare({ files: [file] })) continue;
+      try { await navigator.share({ files: [file], title: 'GNO Takip yedeği' }); toast('Yedek hazır'); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; break; }
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type:'application/json' }));
   a.download = name; a.click(); URL.revokeObjectURL(a.href);
@@ -1010,3 +1019,7 @@ window.app = {
 if (native) { const [t, b] = native.getInsets().split(',').map(Number); window.app.setInsets(t, b); }
 
 go('home');
+
+// Web sürümü: çevrimdışı çalışsın (APK'da file:// olduğundan devreye girmez)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
